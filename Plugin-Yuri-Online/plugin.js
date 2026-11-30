@@ -31,6 +31,17 @@
 //
 // Requiere Kino 0.9.74 o superior (apiVersion 14, capability "screen").
 //
+// v2.0.2 — a petición del usuario:
+//   - El lector EMPIEZA SIEMPRE desde la primera página en todas las
+//     plataformas (teléfono y TV): claves de Scaffold, scroll y
+//     paginador únicas por apertura (timestamp + contador), sin
+//     restaurar posición de scroll ni última página.
+//   - Títulos largos recortados al ancho de la miniatura (rail y
+//     rejilla) con elipsis, para que no desborden la tarjeta.
+//   - Botón pequeño de «Atrás» siempre visible al inicio del lector
+//     (además del de la tarjeta final) para volver a la ventana
+//     anterior sin tener que bajar al final del capítulo.
+//
 // v2.0.1 — a petición del usuario (mismo arreglo que ZonaTM0 v1.2.1):
 //   - El lector EMPIEZA SIEMPRE desde la primera página, tanto al
 //     abrir un capítulo como al pasar al siguiente o al anterior:
@@ -415,19 +426,30 @@ const TABS = [
   { value: "historial", label: "Historial", labelEn: "History" },
 ];
 
-// Título partido en dos filas
-function twoLines(t) {
+// Título partido en dos filas. «rail» = miniatura estrecha (≈120 px):
+// se recorta más para que no desborde el ancho de la tarjeta.
+function twoLines(t, rail) {
   const s = (t || "").trim();
-  if (s.length <= 26) return [s];
-  const mid = Math.ceil(s.length / 2);
+  const max1 = rail ? 14 : 22;
+  const max2 = rail ? 14 : 22;
+  if (s.length <= max1) return [s];
+  // busca un corte cerca del medio en un espacio
+  const mid = Math.ceil(Math.min(s.length, max1 + max2) / 2);
   let cut = -1, best = 999;
-  for (let i = 8; i < s.length - 3; i++) {
-    if (s[i] === " ") { const d = Math.abs(i - mid); if (d < best) { best = d; cut = i; } }
+  const limit = Math.min(s.length - 1, max1 + max2);
+  for (let i = 4; i < limit; i++) {
+    if (s[i] === " ") {
+      const d = Math.abs(i - mid);
+      if (d < best) { best = d; cut = i; }
+    }
   }
-  if (cut < 0) cut = mid;
-  let a = s.slice(0, cut).trim(), b = s.slice(cut).trim();
-  if (a.length > 34) a = a.slice(0, 33).trim() + "…";
-  if (b.length > 34) b = b.slice(0, 33).trim() + "…";
+  if (cut < 0 || cut > max1 + 2) cut = Math.min(max1, s.length);
+  let a = s.slice(0, cut).trim();
+  let b = s.slice(cut).trim();
+  if (a.length > max1) a = a.slice(0, max1 - 1).trim() + "…";
+  if (b.length > max2) b = b.slice(0, max2 - 1).trim() + "…";
+  // si la segunda línea queda vacía o solo puntos, una sola línea
+  if (!b || b === "…") return [a.endsWith("…") ? a : (a.slice(0, max1 - 1).trim() + "…")];
   return [a, b];
 }
 
@@ -453,11 +475,13 @@ function posterCard(it, prefix, rail) {
       { type: "Icon", name: "list", color: "muted" } ] },
   };
   if (rail) img.width = 120;
+  // títulos recortados al ancho de la miniatura (rail más estrecho)
+  const lines = twoLines(it.title, !!rail);
   return {
     type: "Card", key: prefix + it.slug.replace(/[^a-z0-9]/gi, "-"), flush: true,
     onTap: { event: "openSeries", arg: it.slug },
-    children: [img].concat(twoLines(it.title).map((ln) => (
-      { type: "Text", text: ln, textEn: ln, style: "caption", padding: 8 }))),
+    children: [img].concat(lines.map((ln) => (
+      { type: "Text", text: ln, textEn: ln, style: "caption", padding: rail ? 6 : 8 }))),
   };
 }
 
@@ -969,20 +993,33 @@ async function readerTree(state) {
         onPressed: { event: "popBack" } },
     ] };
   }
+  // claves únicas por apertura (contador + timestamp) para que en
+  // teléfono y TV el scroll y el paginador arranquen SIEMPRE arriba /
+  // en la página 1, sin heredar posición del capítulo anterior.
+  const openId = String(r.tk || 0) + "-" + String(r.openAt || 0);
   const chKey = String(ch.url).replace(/[^a-z0-9]/gi, "").slice(-16);
-  const scrollKey = "pages-" + r.idx + "-" + chKey + "-" + (r.tk || 0);
-  const pre = "r" + (r.tk || 0) + "-"; // claves únicas por apertura
+  const scrollKey = "sv-" + r.idx + "-" + chKey + "-" + openId;
+  const pre = "r" + openId + "-";
   const modo = modoLectorEfectivo(pages.length);
-  // el lector es SIEMPRE pantalla completa (como ZonaTM0 v1.1.6) — sin
-  // barra propia (queda la de Kino con Cerrar/Atrás), sin botón
-  // flotante y sin panel inferior. La navegación vive en la tarjeta
-  // del final.
-  const body = [];
+  // botón pequeño de volver siempre visible al inicio (ventana anterior)
+  const backTop = {
+    type: "Row", key: "readerBack-" + openId, gap: 8, padding: 8,
+    children: [
+      { type: "IconButton", key: "topBack", icon: "arrow_back",
+        labelText: "Atrás", labelTextEn: "Back",
+        onPressed: { event: "popBack" } },
+      { type: "Text", key: "topCapLbl",
+        text: "Cap. " + (r.idx + 1) + " / " + chapters.length,
+        textEn: "Ch. " + (r.idx + 1) + " / " + chapters.length,
+        style: "caption", color: "muted", flex: 1 },
+    ],
+  };
+  const body = [backTop];
   if (modo === "paginas") {
     body.push({
       // clave única por apertura — el paginador arranca en la
       // página 1, sin restaurar la última vista.
-      type: "pages", key: "pgs-" + (r.tk || 0), flex: 1, progress: "bar",
+      type: "pages", key: "pgs-" + openId, flex: 1, position: "bar",
       children: pages.map((p, i) => paginaFit(p, i, pre)),
     });
     body.push(barraPaginas(r, chapters));
@@ -990,17 +1027,20 @@ async function readerTree(state) {
     body.push({
       type: "SingleChildScrollView", key: scrollKey, flex: 1, zoom: true,
       children: [{
-        type: "Column", gap: 4, crossAxisAlignment: "center", fill: true,
+        type: "Column", key: "col-" + openId, gap: 4,
+        crossAxisAlignment: "center", fill: true,
         children: pages.flatMap((p, i) => pageNodes(p, i, pre))
-          // la tarjeta del final es la ÚNICA barra de navegación —
-          // «Anterior»/«Siguiente» aparecen una sola vez.
+          // la tarjeta del final también lleva Anterior/Siguiente
+          // y otro Volver por si se llega al final del capítulo.
           .concat([finCapituloNode(r, chapters, modo)]),
       }],
     });
   }
   return {
-    type: "Scaffold",
-    body: { type: "Column", children: body },
+    // clave del Scaffold también única: evita que Kino reutilice el
+    // árbol del capítulo anterior y restaure el scroll al final.
+    type: "Scaffold", key: "read-" + openId,
+    body: { type: "Column", key: "readBody-" + openId, children: body },
   };
 }
 
@@ -1009,7 +1049,13 @@ async function searchTree(state) {
   const results = Array.isArray(state.results) ? state.results : null;
   return {
     type: "Scaffold",
-    appBar: { title: "Buscar obra", titleEn: "Search a work", actions: [] },
+    appBar: {
+      title: "Buscar obra", titleEn: "Search a work",
+      leading: { type: "IconButton", key: "searchBack", icon: "arrow_back",
+        labelText: "Atrás", labelTextEn: "Back",
+        onPressed: { event: "popBack" } },
+      actions: [],
+    },
     body: {
       type: "SingleChildScrollView", key: "searchBody",
       children: [{
@@ -1281,8 +1327,14 @@ export async function screenEvent(ev) {
       const images = await paginasDe(ch);
       if (!images.length) return { toast: "No se encontraron páginas en este capítulo." };
       // estado del lector mínimo — sin lista de capítulos.
+      // openAt + tk hacen que cada apertura tenga claves distintas en
+      // todas las plataformas (teléfono y TV), así el scroll arranca
+      // siempre en la primera página.
       markRead(slug, title, poster, ch.title, ch.url);
-      const reader = { slug, title, poster, idx, chUrl: ch.url, imgs: images, tk: ++navSeq };
+      const reader = {
+        slug, title, poster, idx, chUrl: ch.url, imgs: images,
+        tk: ++navSeq, openAt: Date.now(),
+      };
       const resp = { state: { reader } };
       if (name === "read") resp.route = { push: "read" };
       // SIEMPRE desde la primera página — nada que restaurar.
