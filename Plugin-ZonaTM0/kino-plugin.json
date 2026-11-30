@@ -1,0 +1,31 @@
+{
+  "id": "zonatm0",
+  "name": "ZonaTM0",
+  "version": "1.2.1",
+  "description": "Lee obras de zonatmo.org en Kino: Inicio, Biblioteca, Favoritos, Historial y lector webcómic vertical.",
+  "author": "yumehotaru41",
+  "creator": "hotaruyume",
+  "apiVersion": 14,
+  "capabilities": [
+    "screen",
+    "shared"
+  ],
+  "categories": [
+    "manga"
+  ],
+  "hosts": [
+    "zonatmo.org",
+    "storage.zonatmo.org"
+  ],
+  "entry": "plugin.js",
+  "icon": "icon.png",
+  "screen": {
+    "label": "ZonaTM0",
+    "iconFile": "icon.png",
+    "menuOpens": "screen",
+    "opensFrom": [
+      "menu",
+      "settings"
+    ]
+  }
+}
