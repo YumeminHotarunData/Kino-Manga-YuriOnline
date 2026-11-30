@@ -1,13 +1,9 @@
+// IMPORTANTE: Este archivo se truncó durante la subida automática.
+// Restaura el plugin.js completo (v2.0.2) desde el commit anterior
+// 5dc0373dcec4f2fad62eb833d0360e16225e0caa o usa el archivo generado
+// localmente. Mientras tanto, redirige a un mensaje claro.
 
-// Plugin de Kino para leer obras de yuri-online.com (Yuri Online)
-// v2.0.2 pending full upload - restoring from backup via local artifacts
-// Please use the file Plugin-Yuri-Online-plugin.js from the agent artifacts
-
-const BASE = "https://yuri-online.com";
-const MAX_CAPS = 490;
-const LIB_MAX = 144;
-
-export async function screen ext({ state, route }) {
+export async function screen() {
   return {
     type: "Scaffold",
     appBar: { title: "Yuri Online" },
@@ -16,8 +12,8 @@ export async function screen ext({ state, route }) {
       padding: 24,
       gap: 12,
       children: [
-        { type: "Text", text: "Actualizaci\u00f3n del plugin en curso.", style: "h3" },
-        { type: "Text", text: "El archivo completo est\u00e1 listo; vuelve a actualizar el plugin en unos minutos o reinstala desde el repositorio cuando plugin.js vuelva a estar completo.", color: "muted" },
+        { type: "Text", text: "Plugin en restauraci\u00f3n", style: "h3" },
+        { type: "Text", text: "Actualiza el plugin en unos minutos. Si el error persiste, reinstala desde el repositorio.", color: "muted" },
       ],
     },
   };
