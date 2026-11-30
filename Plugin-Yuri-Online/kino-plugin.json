@@ -1,1 +1,31 @@
-PLACEHOLDER2
+{
+  "id": "yuri-online",
+  "name": "Yuri Online",
+  "author": "Hotaru Yume",
+  "creator": "hotaruyume",
+  "version": "2.0.2",
+  "apiVersion": 14,
+  "entry": "plugin.js",
+  "icon": "icon.png",
+  "hosts": [
+    "yuri-online.com"
+  ],
+  "capabilities": [
+    "screen",
+    "shared"
+  ],
+  "categories": [
+    "manga"
+  ],
+  "description": "Lee obras de yuri-online.com: lector webcómic con modo tira o página a página, Inicio por categorías, buscador, favoritos y progreso sincronizados entre tus aparatos.",
+  "screen": {
+    "label": "Yuri Online",
+    "labelEn": "Yuri Online",
+    "iconFile": "icon.png",
+    "menuOpens": "screen",
+    "opensFrom": [
+      "menu",
+      "settings"
+    ]
+  }
+}
